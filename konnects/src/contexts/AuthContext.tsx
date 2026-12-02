@@ -4,7 +4,7 @@
  */
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, User, signInWithPopup, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, OAuthProvider, GoogleAuthProvider } from 'firebase/auth';
+import { onAuthStateChanged, User, signInWithPopup, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, OAuthProvider, GoogleAuthProvider, sendEmailVerification } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, onSnapshot, query, collection, where, getDocs } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
 import { UserProfile } from '../types';
@@ -550,6 +550,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         referralCode: Math.random().toString(36).substring(7).toUpperCase(),
         isWorker: false,
         hasCompletedOnboarding: false,
+        requiresEmailVerification: true,
         createdAt: serverTimestamp(),
       };
       try {
@@ -557,6 +558,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch (firestoreError) {
         handleFirestoreError(firestoreError, OperationType.CREATE, `users/${user.uid}`);
       }
+      await sendEmailVerification(user);
     } catch (error) {
       throw error;
     }
